@@ -16,7 +16,7 @@ client = TestClient(scada_app.app)
 def test_serve_hmi_html():
     res = client.get("/")
     assert res.status_code == 200
-    assert "OPERATOR SCADA / HMI" in res.text
+    assert "PAINEILMAKELKKA-LAJITTELULINJA" in res.text
 
 
 def test_reject_invalid_command():

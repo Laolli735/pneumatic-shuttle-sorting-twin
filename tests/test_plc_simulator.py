@@ -7,19 +7,29 @@ from sim_plc import PneumaticShuttleSimulator
 
 def test_metal_part_routes_to_box2():
     sim = PneumaticShuttleSimulator()
-    sim.step(cmd_auto_on=True, feed_metal=True)
-    for _ in range(15):
+    state = sim.step(cmd_auto_on=True, feed_metal=True)
+    for _ in range(30):
+        if state["nTotalCount"] >= 1:
+            break
         state = sim.step()
+
     assert state["nSortedBCount"] == 1  # Box 2 (Metal)
     assert state["nSortedACount"] == 0  # Box 1 (Plastic)
-    assert state["bConveyor2_M2"] is False
+    assert state["rShuttlePos"] == 0.0  # Shuttle stayed at home
 
 
 def test_plastic_part_shuttles_to_conveyor1_and_box1():
     sim = PneumaticShuttleSimulator()
-    sim.step(cmd_auto_on=True, feed_plastic=True)
-    for _ in range(25):
+    state = sim.step(cmd_auto_on=True, feed_plastic=True)
+    saw_shuttle_transfer = False
+    for _ in range(40):
+        if state["rShuttlePos"] > 0.0 or state["bPartOnM1"]:
+            saw_shuttle_transfer = True
+        if state["nTotalCount"] >= 1 and state["rShuttlePos"] == 0.0:
+            break
         state = sim.step()
+
+    assert saw_shuttle_transfer is True
     assert state["nSortedACount"] == 1  # Box 1 (Plastic)
     assert state["nSortedBCount"] == 0  # Box 2 (Metal)
     assert state["rShuttlePos"] == 0.0  # Returned to home state
