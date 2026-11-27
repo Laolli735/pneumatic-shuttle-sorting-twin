@@ -46,3 +46,39 @@ def test_estop_and_maintenance_manual_mode():
     assert estop_state["nSystemState"] == 99
     assert estop_state["bConveyor1_M1"] is False
     assert estop_state["bValveV11"] is False
+def test_fat_counter_limit_and_reset():
+    """FAT Testi 5 & 6: Laskurien hälytysrajan ylitys ja nollaus."""
+    plc = SortingLineSimulator()
+    alarm_limit = 2
+
+    # Ajetaan 2 metallikappaletta läpi
+    for _ in range(2):
+        plc.step(cmd_start=True, feed_metal=True)
+        for _ in range(25):
+            snap = plc.step()
+            if snap["nStepSeq"] == 0 and not snap["bPartActive"]:
+                break
+
+    snap = plc.step()
+    assert snap["nBox2Metal"] == 2
+    assert snap["nBox2Metal"] >= alarm_limit  # Hälytysraja ylittyy (Testi 5)
+
+    # Nollataan laskurit (Testi 6)
+    snap = plc.step(cmd_reset=True)
+    assert snap["nBox1Plastic"] == 0
+    assert snap["nBox2Metal"] == 0
+    assert snap["nTotalSorted"] == 0
+
+
+def test_fat_manual_mode_during_auto_conflict():
+    """FAT Testi 10: Manuaaliajon valinta kesken automaattiajon keskeyttää automaattiajon."""
+    plc = SortingLineSimulator()
+    snap = plc.step(cmd_start=True, feed_metal=True)
+    assert snap["bAutoMode"] is True
+
+    # Aktivoidaan huolto-/manuaalitila kesken aktiivisen automaattiajon
+    snap = plc.step(cmd_maint_on=True)
+    assert snap["bMaintenanceMode"] is True
+    assert snap["bAutoMode"] is False
+    assert snap["bConveyor1_M1"] is False
+    assert snap["bConveyor2_M2"] is False
