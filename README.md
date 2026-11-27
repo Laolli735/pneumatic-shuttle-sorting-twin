@@ -36,7 +36,10 @@ Grafana OEE Dashboard: http://localhost:3000/d/sorting-line-oee (tunnukset: admi
 OPC UA PLC Simulator: opc.tcp://localhost:4841
 ---
 
-## Demovideot (3D Digital Twin)
+## Demovideo (3D Digital Twin)
 
-* **Korjattu kaksoiskuljetin- ja paineilmakelkkasekvenssi (docs/vid2.mp4):** Muovikappale pysähtyy anturille A5, siirtyy kelkalla V11/A4 Kuljettimelle 1 (M1) ja kulkee ylempää hihnaa pitkin suoraan Laatikkoon 1.
-* **Aiempi kehitysversio (docs/vid.mp4):** Vertailuvideo ennen Kuljettimen 1 (M1) loppukuljetuksen vaiheistusta.
+Korjattu kaksoiskuljetin- ja paineilmakelkkasekvenssi — muovikappale pysähtyy anturille A5, siirtyy kelkalla V11/A4 Kuljettimelle 1 (M1) ja kulkee ylempää hihnaa pitkin suoraan Laatikkoon 1:
+
+https://github.com/Laolli735/pneumatic-shuttle-sorting-twin/raw/main/docs/vid2.mp4
+
+*(Aiempi kehitysversio ennen Kuljettimen 1 loppukuljetuksen vaiheistusta: [docs/vid.mp4](docs/vid.mp4))*
