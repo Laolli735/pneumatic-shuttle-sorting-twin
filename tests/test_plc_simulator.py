@@ -46,39 +46,39 @@ def test_estop_and_maintenance_manual_mode():
     assert estop_state["nSystemState"] == 99
     assert estop_state["bConveyor1_M1"] is False
     assert estop_state["bValveV11"] is False
+
+
 def test_fat_counter_limit_and_reset():
-    """FAT Testi 5 & 6: Laskurien hälytysrajan ylitys ja nollaus."""
-    plc = PneumaticShuttleSimulator()
+    """FAT Testi 5 & 6: Laskurien halytyrajan ylitys ja nollaus."""
+    sim = PneumaticShuttleSimulator()
     alarm_limit = 2
 
-    # Ajetaan 2 metallikappaletta läpi
-    for _ in range(2):
-        plc.step(cmd_start=True, feed_metal=True)
-        for _ in range(25):
-            snap = plc.step()
-            if snap["nStepSeq"] == 0 and not snap["bPartActive"]:
+    # Ajetaan 2 metallikappaletta lapi
+    for expected in (1, 2):
+        state = sim.step(cmd_auto_on=True, feed_metal=True)
+        for _ in range(30):
+            if state["nSortedBCount"] >= expected and not state["bPartActive"]:
                 break
+            state = sim.step()
 
-    snap = plc.step()
-    assert snap["nBox2Metal"] == 2
-    assert snap["nBox2Metal"] >= alarm_limit  # Hälytysraja ylittyy (Testi 5)
+    assert state["nSortedBCount"] == 2
+    assert state["nSortedBCount"] >= alarm_limit  # Halytyraja ylittyy (Testi 5)
 
     # Nollataan laskurit (Testi 6)
-    snap = plc.step(cmd_reset=True)
-    assert snap["nBox1Plastic"] == 0
-    assert snap["nBox2Metal"] == 0
-    assert snap["nTotalSorted"] == 0
+    state = sim.step(cmd_reset=True)
+    assert state["nSortedACount"] == 0
+    assert state["nSortedBCount"] == 0
+    assert state["nTotalCount"] == 0
 
 
 def test_fat_manual_mode_during_auto_conflict():
-    """FAT Testi 10: Manuaaliajon valinta kesken automaattiajon keskeyttää automaattiajon."""
-    plc = PneumaticShuttleSimulator()
-    snap = plc.step(cmd_start=True, feed_metal=True)
-    assert snap["bAutoMode"] is True
+    """FAT Testi 10: Manuaaliajon valinta kesken automaattiajon keskeyttaa automaattiajon."""
+    sim = PneumaticShuttleSimulator()
+    state = sim.step(cmd_auto_on=True, feed_metal=True)
+    assert state["nSystemState"] == 10  # Automaattiajo aktiivinen
 
     # Aktivoidaan huolto-/manuaalitila kesken aktiivisen automaattiajon
-    snap = plc.step(cmd_maint_on=True)
-    assert snap["bMaintenanceMode"] is True
-    assert snap["bAutoMode"] is False
-    assert snap["bConveyor1_M1"] is False
-    assert snap["bConveyor2_M2"] is False
+    state = sim.step(cmd_maint_on=True)
+    assert state["nSystemState"] == 20
+    assert state["bConveyor1_M1"] is False
+    assert state["bConveyor2_M2"] is False
