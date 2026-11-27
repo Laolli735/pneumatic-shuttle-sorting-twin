@@ -34,3 +34,9 @@ Web-SCADA & 3D Digital Twin: http://localhost:8000
 Grafana OEE Dashboard: http://localhost:3000/d/sorting-line-oee (tunnukset: admin / admin)
 
 OPC UA PLC Simulator: opc.tcp://localhost:4841
+---
+
+## Demovideot (3D Digital Twin)
+
+* **Korjattu kaksoiskuljetin- ja paineilmakelkkasekvenssi (docs/vid2.mp4):** Muovikappale pysähtyy anturille A5, siirtyy kelkalla V11/A4 Kuljettimelle 1 (M1) ja kulkee ylempää hihnaa pitkin suoraan Laatikkoon 1.
+* **Aiempi kehitysversio (docs/vid.mp4):** Vertailuvideo ennen Kuljettimen 1 (M1) loppukuljetuksen vaiheistusta.

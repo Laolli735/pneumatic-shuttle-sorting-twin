@@ -252,7 +252,7 @@ class PneumaticShuttleSimulator:
                         if self._idle_wait >= 2:
                             self._idle_wait = 0
                             self._spawn_part(is_metal=(random.random() < 0.5))
-                if self.part_active and self.part_x <= 0.12:
+                if self.part_active:
                     self.step_seq = 10
 
         # Step 10: Conveyor 2 (M2) runs forward (right) from A9
@@ -294,8 +294,8 @@ class PneumaticShuttleSimulator:
         # Step 40: Kohta 7: Conveyor 1 (M1) runs right into Box 1, then stops & shuttle retracts
         elif self.step_seq == 40:
             self.m1_running = True
-            self.part_x += 0.15
-            if self.part_x >= 1.0:
+            self.part_x += 0.05
+            if self.part_x >= 1.03:
                 self.m1_running = False
                 self.box1_plastic += 1
                 self.total_count += 1

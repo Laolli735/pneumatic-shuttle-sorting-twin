@@ -323,7 +323,7 @@
           partMesh.visible = true;
         }
         const targetX = -4.5 + (liveState.rPartX || 0) * 9.0;
-        const targetZ = (liveState.rPartX >= 0.80 && liveState.rPartX <= 0.90)
+        const targetZ = (!liveState.bPartOnM1 && liveState.rPartX >= 0.80 && liveState.rPartX <= 0.90)
           ? smoothShuttleZ
           : (liveState.bPartOnM1 ? -1.6 : 1.6);
         smoothPartX += (targetX - smoothPartX) * Math.min(1, dt * 12);
