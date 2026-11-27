@@ -1,0 +1,48 @@
+name: OT Edge Gateway CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Lint code with Ruff
+        run: ruff check edge-gateway tests
+
+      - name: Run unit tests with Pytest
+        run: pytest -v
+
+  validate-infrastructure:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Validate Docker Compose configuration
+        env:
+          DB_NAME: factory_data
+          DB_USER: admin
+          DB_PASSWORD: ci_placeholder_password
+        run: |
+          touch .env edge-gateway/.env
+          docker compose -f edge-gateway/docker-compose.yml config -q

@@ -1,0 +1,106 @@
+{
+  "id": null,
+  "uid": "sorting-line-oee",
+  "title": "Paineilmakelkka-lajittelulinja — OEE & Tuotanto",
+  "tags": ["iiot", "pneumatic-shuttle", "oee"],
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "version": 2,
+  "refresh": "2s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "OEE Käytettävyys (%)",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "postgres-iiot" },
+      "targets": [
+        {
+          "rawSql": "SELECT timestamp AS \"time\", oee_availability AS \"Käytettävyys\" FROM production_metrics ORDER BY id DESC LIMIT 1;",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 60 },
+              { "color": "green", "value": 85 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Käsitellyt kappaleet yht.",
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "postgres-iiot" },
+      "targets": [
+        {
+          "rawSql": "SELECT timestamp AS \"time\", total_count AS \"Yhteensä\" FROM production_metrics ORDER BY id DESC LIMIT 1;",
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Laatikko 1 (Muovi — Kuljetin 1)",
+      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "postgres-iiot" },
+      "targets": [
+        {
+          "rawSql": "SELECT timestamp AS \"time\", sorted_a AS \"Laatikko 1 (Muovi)\" FROM production_metrics ORDER BY id DESC LIMIT 1;",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "blue" } } }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Laatikko 2 (Metalli — Kuljetin 2)",
+      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "postgres", "uid": "postgres-iiot" },
+      "targets": [
+        {
+          "rawSql": "SELECT timestamp AS \"time\", sorted_b AS \"Laatikko 2 (Metalli)\" FROM production_metrics ORDER BY id DESC LIMIT 1;",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "super-light-green" } } }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Lajittelumäärät: Laatikko 1 (Muovi) vs. Laatikko 2 (Metalli)",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 6 },
+      "datasource": { "type": "postgres", "uid": "postgres-iiot" },
+      "targets": [
+        {
+          "rawSql": "SELECT timestamp AS \"time\", sorted_a AS \"Laatikko 1 (Muovi - M1)\", sorted_b AS \"Laatikko 2 (Metalli - M2)\" FROM production_metrics WHERE $__timeFilter(timestamp) ORDER BY timestamp ASC;",
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Linjan tila (0=IDLE, 10=AUTO, 20=HUOLTO, 99=HÄTÄSEIS) & OEE %",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 6 },
+      "datasource": { "type": "postgres", "uid": "postgres-iiot" },
+      "targets": [
+        {
+          "rawSql": "SELECT timestamp AS \"time\", system_state AS \"PLC Tila\", oee_availability AS \"OEE %\" FROM production_metrics WHERE $__timeFilter(timestamp) ORDER BY timestamp ASC;",
+          "format": "time_series"
+        }
+      ]
+    }
+  ]
+}
