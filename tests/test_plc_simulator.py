@@ -48,7 +48,7 @@ def test_estop_and_maintenance_manual_mode():
     assert estop_state["bValveV11"] is False
 def test_fat_counter_limit_and_reset():
     """FAT Testi 5 & 6: Laskurien hälytysrajan ylitys ja nollaus."""
-    plc = SortingLineSimulator()
+    plc = PneumaticShuttleSimulator()
     alarm_limit = 2
 
     # Ajetaan 2 metallikappaletta läpi
@@ -72,7 +72,7 @@ def test_fat_counter_limit_and_reset():
 
 def test_fat_manual_mode_during_auto_conflict():
     """FAT Testi 10: Manuaaliajon valinta kesken automaattiajon keskeyttää automaattiajon."""
-    plc = SortingLineSimulator()
+    plc = PneumaticShuttleSimulator()
     snap = plc.step(cmd_start=True, feed_metal=True)
     assert snap["bAutoMode"] is True
 
