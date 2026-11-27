@@ -160,6 +160,23 @@ class PneumaticShuttleSimulator:
                 self.step_seq = 0
             return self._snapshot()
 
+        if cmd_reset:
+            self.total_count = 0
+            self.box1_plastic = 0
+            self.box2_metal = 0
+
+        if cmd_maint_on and self.auto_mode:
+            # FAT Testi 10: Manuaaliajon valinta kesken automaattiajon keskeyttaa automaattiajon ja laukaisee vian
+            self.auto_mode = False
+            self.maint_mode = True
+            self.estop_active = True
+            self.system_state = 99
+            self.m1_running = False
+            self.m2_running = False
+            self.v11_extend = False
+            self.v12_retract = False
+            return self._snapshot()
+
         if cmd_maint_on and not self.auto_mode:
             self.maint_mode = True
             self.step_seq = 0
