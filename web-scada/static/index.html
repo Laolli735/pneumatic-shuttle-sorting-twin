@@ -459,9 +459,9 @@
         }
 
         const autoFeedBtn = document.getElementById("btnAutoFeed");
-        if (autoFeedBtn && typeof state.bAutoFeed === "boolean") {
-          autoFeedBtn.textContent = state.bAutoFeed ? "Automaattisyöttö: PÄÄLLÄ" : "Automaattisyöttö: POIS";
-          autoFeedBtn.style.background = state.bAutoFeed ? "#4f46e5" : "#475569";
+        if (autoFeedBtn && typeof data.bAutoFeed === "boolean") {
+          autoFeedBtn.textContent = data.bAutoFeed ? "Automaattisyöttö: PÄÄLLÄ" : "Automaattisyöttö: POIS";
+          autoFeedBtn.style.background = data.bAutoFeed ? "#4f46e5" : "#475569";
         }
         document.getElementById("kpi-total").textContent = data.total_count ?? 0;
         document.getElementById("kpi-a").textContent = data.sorted_a ?? 0;
