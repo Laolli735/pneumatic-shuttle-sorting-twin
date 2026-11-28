@@ -21,6 +21,8 @@ Teollisuusautomaation lajittelulinjan kokonaisvaltainen simulointi- ja valvontaj
 
 ### Web-SCADA / HMI & 3D Digital Twin
 ![Web-SCADA 3D Digital Twin](docs/paineilmakelkka-lajittelulinja-scada-hmi.png)
+![Web-SCADA 3D Digital Twin_v2](docs/hmiv2.png)
+![Huolto](docs/hmi-huolto.png)
 
 ### Grafana — OEE & Tuotantoanalytiikka
 ![Grafana OEE Dashboard](docs/paineilmakelkka-lajittelulinja-graafi.png)
