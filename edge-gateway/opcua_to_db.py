@@ -1,3 +1,10 @@
+"""
+IIoT Edge Gateway: OPC UA Telemetry Collector & OEE Metrics Bridge.
+
+Connects to the PLC OPC UA server using X.509 certificate authentication
+(Basic256Sha256), polls real-time actuator/sensor states and part counters,
+computes normalized OEE metrics, and writes time-series telemetry for Grafana.
+"""
 import asyncio
 import os
 
