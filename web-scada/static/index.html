@@ -101,6 +101,8 @@
       <button class="btn-stop" onclick="sendCmd('STOP')">&#9632; PYSÄYTÄ AUTOMAATTIAJO</button>
       <button class="btn-feed" onclick="sendCmd('FEED_METAL')">+ Syötä Metalli (A9)</button>
       <button class="btn-feed" onclick="sendCmd('FEED_PLASTIC')">+ Syötä Muovi (A9)</button>
+        <button class="btn-feed" style="background:#d97706;" onclick="sendCmd('FEED_OVERSIZED')">+ Syötä Ylikokoinen (A9)</button>
+        <button id="btnAutoFeed" class="btn-feed" style="background:#4f46e5;" onclick="sendCmd('TOGGLE_AUTO_FEED')">Automaattisyöttö: PÄÄLLÄ</button>
       <button class="btn-reset" onclick="sendCmd('RESET')">&#8635; KUITTAUS</button>
     </div>
     <button class="btn-estop" onclick="sendCmd('ESTOP')">&#9888; HÄTÄSEIS (E-STOP)</button>
@@ -118,6 +120,9 @@
       <button id="btn-man-m2" class="btn-maint" disabled onclick="sendCmd('MAN_M2')">Aja Kuljetin 2 (M2)</button>
       <button id="btn-man-v11" class="btn-maint" disabled onclick="sendCmd('MAN_V11')">Kelkka &rarr; M1 (V11)</button>
       <button id="btn-man-v12" class="btn-maint" disabled onclick="sendCmd('MAN_V12')">Kelkka &rarr; M2 (V12)</button>
+        <button class="btn-estop" style="padding:8px 10px;font-size:0.8rem;" onclick="sendCmd('SHUTTLE_FAULT')">Simuloi kelkkavika</button>
+        <button id="btn-repair-shuttle" class="btn-maint" style="background:#059669;color:#fff;" disabled onclick="sendCmd('REPAIR_SHUTTLE')">Korjaa painekelkka</button>
+        <button id="btn-clear-jam" class="btn-maint" style="background:#b45309;color:#fff;" disabled onclick="sendCmd('CLEAR_JAM')">Poista ylikokoinen kappale</button>
     </div>
   </div>
 
@@ -171,7 +176,7 @@
       document.getElementById("maint-desc").textContent = isMaint
         ? "Huolto-oikeudet aktiiviset: kytke Huoltotila PÄÄLLE ja ohjaa M1-, M2- tai kelkkaventtiileitä V11/V12."
         : "Valitse yläkulmasta käyttäjäryhmäksi \"Huolto\" aktivoidaksesi kelkan ja kuljettimien käsiajon.";
-      ["btn-maint-on", "btn-maint-off", "btn-man-m1", "btn-man-m2", "btn-man-v11", "btn-man-v12"].forEach(id => {
+      ["btn-maint-on", "btn-maint-off", "btn-man-m1", "btn-man-m2", "btn-man-v11", "btn-man-v12", "btn-repair-shuttle", "btn-clear-jam"].forEach(id => {
         document.getElementById(id).disabled = !isMaint;
       });
     }
@@ -290,6 +295,8 @@
     const plasticMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.1, roughness: 0.4 });
     const metalGeom = new THREE.CylinderGeometry(0.32, 0.32, 0.28, 24);
     const plasticGeom = new THREE.BoxGeometry(0.55, 0.34, 0.55);
+    const oversizeGeom = new THREE.BoxGeometry(0.95, 0.72, 0.95);
+    const oversizeMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.35, roughness: 0.35 });
     const partMesh = new THREE.Mesh(metalGeom, metalMat);
     partMesh.visible = false;
     scene.add(partMesh);
@@ -299,24 +306,25 @@
     const clock = new THREE.Clock();
 
     function getActivePartsList() {
-      if (liveState.sPartsJson) {
+      if (latestState.sPartsJson) {
         try {
-          const parsed = JSON.parse(liveState.sPartsJson);
+          const parsed = JSON.parse(latestState.sPartsJson);
           if (Array.isArray(parsed)) return parsed;
         } catch (e) {}
       }
-      if (liveState.bPartActive) {
+      if (latestState.bPartActive) {
         return [{
           id: 1,
-          is_metal: !!liveState.bPartIsMetal,
-          x: liveState.rPartX || 0,
-          on_m1: !!liveState.bPartOnM1,
-          on_shuttle: (!liveState.bPartOnM1 && !liveState.bPartIsMetal && liveState.rPartX >= 0.80 && liveState.rPartX <= 0.90)
+          is_metal: !!latestState.bPartIsMetal,
+          x: latestState.rPartX || 0,
+          on_m1: !!latestState.bPartOnM1,
+          on_shuttle: (!latestState.bPartOnM1 && !latestState.bPartIsMetal && latestState.rPartX >= 0.80 && latestState.rPartX <= 0.90)
         }];
       }
       return [];
     }
 
+    let latestState = {};
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
@@ -325,12 +333,12 @@
         mat.emissive.setHex(on ? 0x16a34a : 0x000000);
         mat.emissiveIntensity = on ? 1.4 : 0.0;
       };
-      setLed(ledA9, liveState.bSensorA9);
-      setLed(ledA7, liveState.bSensorA7);
-      setLed(ledA5, liveState.bSensorA5);
-      setLed(ledA4, liveState.bSensorA4);
+      setLed(ledA9, latestState.bSensorA9);
+      setLed(ledA7, latestState.bSensorA7);
+      setLed(ledA5, latestState.bSensorA5);
+      setLed(ledA4, latestState.bSensorA4);
 
-      const targetShuttleZ = 1.6 - (liveState.rShuttlePos || 0) * 3.2;
+      const targetShuttleZ = 1.6 - (latestState.rShuttlePos || 0) * 3.2;
       smoothShuttleZ += (targetShuttleZ - smoothShuttleZ) * Math.min(1, dt * 12);
       shuttleMesh.position.z = smoothShuttleZ;
       if (shuttleMesh.material) {
@@ -353,8 +361,8 @@
 
         if (!entry) {
           const mesh = new THREE.Mesh(
-            p.is_metal ? metalGeom : plasticGeom,
-            p.is_metal ? metalMat : plasticMat
+            p.oversized ? oversizeGeom : (p.is_metal ? metalGeom : plasticGeom),
+            p.oversized ? oversizeMat : (p.is_metal ? metalMat : plasticMat)
           );
           mesh.castShadow = true;
           mesh.position.set(targetX, p.oversized ? 1.06 : 0.92, targetZ);
@@ -414,20 +422,20 @@
       try {
         const res = await fetch("/api/status");
         const data = await res.json();
-        if (data.io && Object.keys(data.io).length > 0) liveState = data.io;
+        if (data.io && Object.keys(data.io).length > 0) { liveState = data.io; latestState = data.io; }
 
         const badge = document.getElementById("state-badge");
         badge.textContent = `${data.state_label} (${data.state})`;
         badge.className = "badge" + (data.state === 10 ? " run" : data.state === 20 ? " maint" : data.state === 99 ? " fault" : "");
 
-        setPill("io-m1", liveState.bConveyor1_M1);
-        setPill("io-m2", liveState.bConveyor2_M2);
-        setPill("io-v11", liveState.bValveV11);
-        setPill("io-v12", liveState.bValveV12);
-        setPill("io-a9", liveState.bSensorA9);
-        setPill("io-a7", liveState.bSensorA7);
-        setPill("io-a5", liveState.bSensorA5);
-        setPill("io-a4", liveState.bSensorA4);
+        setPill("io-m1", latestState.bConveyor1_M1);
+        setPill("io-m2", latestState.bConveyor2_M2);
+        setPill("io-v11", latestState.bValveV11);
+        setPill("io-v12", latestState.bValveV12);
+        setPill("io-a9", latestState.bSensorA9);
+        setPill("io-a7", latestState.bSensorA7);
+        setPill("io-a5", latestState.bSensorA5);
+        setPill("io-a4", latestState.bSensorA4);
 
         const stepTexts = {
           0: "Vaihe 0: Alkutila — odotetaan kappaletta anturille A9",
@@ -444,13 +452,18 @@
           seqToast.textContent = "HUOLTOTILA: Käsiajo aktiivinen (M1, M2, kelkka V11/V12)";
           seqToast.style.color = "#fbbf24";
         } else if (data.state === 10) {
-          seqToast.textContent = stepTexts[liveState.nStep] || "Automaattiajo käynnissä";
+          seqToast.textContent = stepTexts[latestState.nStep] || "Automaattiajo käynnissä";
           seqToast.style.color = "#4ade80";
         } else {
           seqToast.textContent = "Valmiustila: Käynnistä automaattiajo pää-/yleisnäytöstä";
           seqToast.style.color = "#94a3b8";
         }
 
+        const autoFeedBtn = document.getElementById("btnAutoFeed");
+        if (autoFeedBtn && typeof data.bAutoFeed === "boolean") {
+          autoFeedBtn.textContent = data.bAutoFeed ? "Automaattisyöttö: PÄÄLLÄ" : "Automaattisyöttö: POIS";
+          autoFeedBtn.style.background = data.bAutoFeed ? "#4f46e5" : "#475569";
+        }
         document.getElementById("kpi-total").textContent = data.total_count ?? 0;
         document.getElementById("kpi-a").textContent = data.sorted_a ?? 0;
         document.getElementById("kpi-b").textContent = data.sorted_b ?? 0;

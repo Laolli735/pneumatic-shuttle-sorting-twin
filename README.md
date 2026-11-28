@@ -44,3 +44,21 @@ Korjattu kaksoiskuljetin- ja paineilmakelkkasekvenssi — muovikappale pysähtyy
 https://github.com/Laolli735/pneumatic-shuttle-sorting-twin/raw/main/docs/vid2.mp4
 
 *(Aiempi kehitysversio ennen Kuljettimen 1 loppukuljetuksen vaiheistusta: [docs/vid.mp4](docs/vid.mp4))*
+---
+
+## Uudet FAT-demo-ominaisuudet (vika- ja huoltosimulointi)
+
+Web-SCADA-käyttöliittymää ja PLC-simulaattoria (`plc-simulator/sim_plc.py`) on laajennettu 14.12. FAT-demoa varten seuraavilla toiminnallisuuksilla:
+
+1. **Jatkuva automaattisyöttö (`TOGGLE_AUTO_FEED` / `bAutoFeed`):**
+   * Automaattiajossa (`AUTO_RUN`, tila `10`) linja syöttää metalli- ja muovikappaleita vuorotellen kuljettimelle M2, kun syöttöalue (`A9`) on vapaa ja linjalla on alle kolme kappaletta.
+   * Automaattisyötön voi kytkeä päälle tai pois suoraan ohjauspaneelin **Automaattisyöttö: PÄÄLLÄ / POIS** -painikkeesta.
+
+2. **Ylikokoisen kappaleen tunnistus ja tukoksen poisto (`FEED_OVERSIZED` / `CLEAR_JAM`):**
+   * **+ Syötä Ylikokoinen (A9)** -painike syöttää linjalle ylikokoisen kappaleen (näkyy 3D-näkymässä suurena oranssina laatikkona).
+   * Kun ylikokoinen kappale saavuttaa painekelkan suun (`x >= 0.85`), PLC pysäyttää linjan turvallisesti vikatilaan (`99`, `bOversizeJam = True`).
+   * Tukoksen poistaminen (**Poista ylikokoinen kappale**) on sallittu vain **Huolto**-käyttäjäryhmälle (`MAINTENANCE`), minkä jälkeen linja palautetaan valmiustilaan **KUITTAUS** (`RESET`) -painikkeella.
+
+3. **Painekelkan vikasimulointi ja korjaus (`SHUTTLE_FAULT` / `REPAIR_SHUTTLE`):**
+   * **Simuloi kelkkavika** -painike asettaa painekelkan vikatilaan (`bShuttleFault = True`), pysäyttää linjan tilaan `99` ja muuttaa kelkan punaiseksi 3D-mallissa.
+   * **Korjaa painekelkka** -painike on aktiivinen vain **Huolto**-roolissa ja kuittaa mekaanisen kelkkavian ennen linjan uudelleenkäynnistystä.

@@ -197,8 +197,13 @@ async def send_command(req: CommandRequest):
         "ESTOP": "bSimFault",
         "FEED_METAL": "bCmdFeedMetal",
         "FEED_PLASTIC": "bCmdFeedPlastic",
+        "FEED_OVERSIZED": "bCmdFeedOversized",
+        "SHUTTLE_FAULT": "bCmdShuttleFault",
+        "TOGGLE_AUTO_FEED": "bCmdToggleAutoFeed",
     }
     maint_map = {
+        "REPAIR_SHUTTLE": "bCmdRepairShuttle",
+        "CLEAR_JAM": "bCmdClearJam",
         "MAINT_ON": "bCmdMaintOn",
         "MAINT_OFF": "bCmdMaintOff",
         "MAN_M1": "bCmdManM1",

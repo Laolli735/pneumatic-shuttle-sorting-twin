@@ -122,6 +122,9 @@ class PneumaticShuttleSimulator:
     def __init__(self) -> None:
         self.system_state: int = 0   # 0=IDLE, 10=AUTO_RUN, 20=MANUAL_MAINT, 99=ESTOP_FAULT
         self.auto_mode: bool = False
+        self.auto_feed: bool = True
+        self._auto_feed_cooldown: int = 0
+        self._next_auto_metal: bool = True
         self.maint_mode: bool = False
         self.estop_active: bool = False
         self.shuttle_fault: bool = False
@@ -195,6 +198,30 @@ class PneumaticShuttleSimulator:
         cmd_clear_jam: bool = False,
     ) -> dict[str, int | float | bool | str]:
         self.last_feed_accepted = False
+        if cmd_toggle_auto_feed:
+            self.auto_feed = not self.auto_feed
+
+        # Maintenance repair & jam-clearing actions
+        if cmd_repair_shuttle:
+            self.shuttle_fault = False
+            self.shuttle_pos = 0.0
+            self.v11_extend = False
+            self.v12_retract = False
+            for p in self.parts:
+                if p.on_shuttle:
+                    p.on_shuttle = False
+                    p.x = 0.85
+
+        if cmd_clear_jam:
+            self.parts = [p for p in self.parts if not p.oversized]
+            self.oversize_jam = False
+
+        if cmd_shuttle_fault:
+            self.shuttle_fault = True
+            self.estop_active = True
+            self.auto_mode = False
+            self.maint_mode = False
+            self.man_m1 = self.man_m2 = self.man_v11 = self.man_v12 = False
 
         # Maintenance repair & jam-clearing actions
         if cmd_repair_shuttle:
@@ -467,6 +494,7 @@ class PneumaticShuttleSimulator:
             "nSystemState": self.system_state,
             "nStep": self.step_seq,
             "bAutoMode": self.auto_mode,
+            "bAutoFeed": self.auto_feed,
             "bMaintMode": self.maint_mode,
             "bEStop": self.estop_active,
             "bShuttleFault": self.shuttle_fault,
@@ -522,6 +550,7 @@ async def run_simulator() -> None:
         "nSystemState": await make_var("nSystemState", 0, ua.VariantType.Int16),
         "nStep": await make_var("nStep", 0, ua.VariantType.Int16),
         "bAutoMode": await make_var("bAutoMode", False, ua.VariantType.Boolean),
+        "bAutoFeed": await make_var("bAutoFeed", True, ua.VariantType.Boolean),
         "bMaintMode": await make_var("bMaintMode", False, ua.VariantType.Boolean),
         "bEStop": await make_var("bEStop", False, ua.VariantType.Boolean),
         "bShuttleFault": await make_var("bShuttleFault", False, ua.VariantType.Boolean),
@@ -606,6 +635,7 @@ async def run_simulator() -> None:
             await tags["nSystemState"].write_value(ua.Variant(state["nSystemState"], ua.VariantType.Int16))
             await tags["nStep"].write_value(ua.Variant(state["nStep"], ua.VariantType.Int16))
             await tags["bAutoMode"].write_value(ua.Variant(state["bAutoMode"], ua.VariantType.Boolean))
+            await tags["bAutoFeed"].write_value(ua.Variant(state["bAutoFeed"], ua.VariantType.Boolean))
             await tags["bMaintMode"].write_value(ua.Variant(state["bMaintMode"], ua.VariantType.Boolean))
             await tags["bEStop"].write_value(ua.Variant(state["bEStop"], ua.VariantType.Boolean))
             await tags["bShuttleFault"].write_value(ua.Variant(state["bShuttleFault"], ua.VariantType.Boolean))

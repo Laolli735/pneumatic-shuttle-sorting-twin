@@ -6,7 +6,7 @@ from sim_plc import PneumaticShuttleSimulator
 
 
 def test_metal_part_routes_to_box2():
-    sim = PneumaticShuttleSimulator()
+    sim = PneumaticShuttleSimulator(); sim.auto_feed = False
     state = sim.step(cmd_auto_on=True, feed_metal=True)
     for _ in range(30):
         if state["nTotalCount"] >= 1:
@@ -19,7 +19,7 @@ def test_metal_part_routes_to_box2():
 
 
 def test_plastic_part_shuttles_to_conveyor1_and_box1():
-    sim = PneumaticShuttleSimulator()
+    sim = PneumaticShuttleSimulator(); sim.auto_feed = False
     state = sim.step(cmd_auto_on=True, feed_plastic=True)
     saw_shuttle_transfer = False
     for _ in range(40):
@@ -36,7 +36,7 @@ def test_plastic_part_shuttles_to_conveyor1_and_box1():
 
 
 def test_estop_and_maintenance_manual_mode():
-    sim = PneumaticShuttleSimulator()
+    sim = PneumaticShuttleSimulator(); sim.auto_feed = False
     state = sim.step(cmd_maint_on=True, man_m1=True, man_v11=True)
     assert state["nSystemState"] in (20, 99)
     assert state["bConveyor1_M1"] is True
@@ -50,7 +50,7 @@ def test_estop_and_maintenance_manual_mode():
 
 def test_fat_counter_limit_and_reset():
     """FAT Testi 5 & 6: Laskurien halytyrajan ylitys ja nollaus."""
-    sim = PneumaticShuttleSimulator()
+    sim = PneumaticShuttleSimulator(); sim.auto_feed = False
     alarm_limit = 2
 
     # Ajetaan 2 metallikappaletta lapi
@@ -73,7 +73,7 @@ def test_fat_counter_limit_and_reset():
 
 def test_fat_manual_mode_during_auto_conflict():
     """FAT Testi 10: Manuaaliajon valinta kesken automaattiajon keskeyttaa automaattiajon."""
-    sim = PneumaticShuttleSimulator()
+    sim = PneumaticShuttleSimulator(); sim.auto_feed = False
     state = sim.step(cmd_auto_on=True, feed_metal=True)
     assert state["nSystemState"] == 10  # Automaattiajo aktiivinen
 
@@ -85,7 +85,7 @@ def test_fat_manual_mode_during_auto_conflict():
 
 def test_multi_part_feed_with_collision_prevention():
     """Verify multiple parts can run simultaneously while blocking overlapping feeds at A9."""
-    sim = PneumaticShuttleSimulator()
+    sim = PneumaticShuttleSimulator(); sim.auto_feed = False
 
     # First feed places a metal part at Sensor A9 (x=0.08)
     sim.step(cmd_auto_on=True, feed_metal=True)
