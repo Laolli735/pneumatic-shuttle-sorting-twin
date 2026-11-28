@@ -294,8 +294,28 @@
     partMesh.visible = false;
     scene.add(partMesh);
 
-    let smoothShuttleZ = 1.6, smoothPartX = -3.78, smoothPartZ = 1.6;
+    let smoothShuttleZ = 1.6;
+    const partMeshes = new Map();
     const clock = new THREE.Clock();
+
+    function getActivePartsList() {
+      if (liveState.sPartsJson) {
+        try {
+          const parsed = JSON.parse(liveState.sPartsJson);
+          if (Array.isArray(parsed)) return parsed;
+        } catch (e) {}
+      }
+      if (liveState.bPartActive) {
+        return [{
+          id: 1,
+          is_metal: !!liveState.bPartIsMetal,
+          x: liveState.rPartX || 0,
+          on_m1: !!liveState.bPartOnM1,
+          on_shuttle: (!liveState.bPartOnM1 && liveState.rPartX >= 0.80 && liveState.rPartX <= 0.90)
+        }];
+      }
+      return [];
+    }
 
     function animate() {
       requestAnimationFrame(animate);
@@ -314,24 +334,42 @@
       smoothShuttleZ += (targetShuttleZ - smoothShuttleZ) * Math.min(1, dt * 12);
       shuttleMesh.position.z = smoothShuttleZ;
 
-      if (liveState.bPartActive) {
-        if (!partMesh.visible) {
-          partMesh.geometry = liveState.bPartIsMetal ? metalGeom : plasticGeom;
-          partMesh.material = liveState.bPartIsMetal ? metalMat : plasticMat;
-          smoothPartX = -4.5 + (liveState.rPartX || 0) * 9.0;
-          smoothPartZ = liveState.bPartOnM1 ? -1.6 : 1.6;
-          partMesh.visible = true;
-        }
-        const targetX = -4.5 + (liveState.rPartX || 0) * 9.0;
-        const targetZ = (!liveState.bPartOnM1 && liveState.rPartX >= 0.80 && liveState.rPartX <= 0.90)
+      partMesh.visible = false;
+      const activeParts = getActivePartsList();
+      const seenIds = new Set();
+
+      for (const p of activeParts) {
+        seenIds.add(p.id);
+        let entry = partMeshes.get(p.id);
+        const targetX = -4.5 + (p.x || 0) * 9.0;
+        const targetZ = (p.on_shuttle || (!p.on_m1 && p.x >= 0.80 && p.x <= 0.90))
           ? smoothShuttleZ
-          : (liveState.bPartOnM1 ? -1.6 : 1.6);
-        smoothPartX += (targetX - smoothPartX) * Math.min(1, dt * 12);
-        smoothPartZ += (targetZ - smoothPartZ) * Math.min(1, dt * 12);
-        partMesh.position.set(smoothPartX, 0.92, smoothPartZ);
-      } else {
-        partMesh.visible = false;
+          : (p.on_m1 ? -1.6 : 1.6);
+
+        if (!entry) {
+          const mesh = new THREE.Mesh(
+            p.is_metal ? metalGeom : plasticGeom,
+            p.is_metal ? metalMat : plasticMat
+          );
+          mesh.castShadow = true;
+          mesh.position.set(targetX, 0.92, targetZ);
+          scene.add(mesh);
+          entry = { mesh, x: targetX, z: targetZ };
+          partMeshes.set(p.id, entry);
+        } else {
+          entry.x += (targetX - entry.x) * Math.min(1, dt * 12);
+          entry.z += (targetZ - entry.z) * Math.min(1, dt * 12);
+          entry.mesh.position.set(entry.x, 0.92, entry.z);
+        }
       }
+
+      for (const [id, entry] of partMeshes.entries()) {
+        if (!seenIds.has(id)) {
+          scene.remove(entry.mesh);
+          partMeshes.delete(id);
+        }
+      }
+
       renderer.render(scene, camera);
     }
     animate();

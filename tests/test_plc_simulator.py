@@ -82,3 +82,34 @@ def test_fat_manual_mode_during_auto_conflict():
     assert state["nSystemState"] in (20, 99)
     assert state["bConveyor1_M1"] is False
     assert state["bConveyor2_M2"] is False
+
+def test_multi_part_feed_with_collision_prevention():
+    """Verify multiple parts can run simultaneously while blocking overlapping feeds at A9."""
+    sim = PneumaticShuttleSimulator()
+
+    # First feed places a metal part at Sensor A9 (x=0.08)
+    sim.step(cmd_auto_on=True, feed_metal=True)
+    assert sim.last_feed_accepted is True
+    assert len(sim.parts) == 1
+
+    # Immediate second feed is blocked because Sensor A9 infeed zone is still occupied
+    sim.step(feed_plastic=True)
+    assert sim.last_feed_accepted is False
+    assert len(sim.parts) == 1
+
+    # Advance a couple of steps until A9 clears, then place a second (plastic) part on the belt
+    sim.step()
+    sim.step()
+    state = sim.step(feed_plastic=True)
+    assert sim.last_feed_accepted is True
+    assert len(sim.parts) == 2
+
+    # Run until both parts complete sorting into Box 2 (metal) and Box 1 (plastic)
+    for _ in range(45):
+        if state["nTotalCount"] >= 2 and not state["bPartActive"]:
+            break
+        state = sim.step()
+
+    assert state["nSortedBCount"] == 1
+    assert state["nSortedACount"] == 1
+    assert state["nTotalCount"] == 2

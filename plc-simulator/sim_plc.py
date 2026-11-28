@@ -13,13 +13,15 @@ State Machine (`nSystemState`):
 - 20 = MANUAL_MAINT (Maintenance jogging mode for M1, M2, V11, V12)
 - 99 = ESTOP_FAULT (Emergency stop or illegal auto-to-manual mode conflict)
 """
+
 import asyncio
 import datetime
 import ipaddress
+import json
 import os
-import random
 import secrets
 import socket
+from dataclasses import dataclass
 from pathlib import Path
 
 from asyncua import Server, ua
@@ -39,6 +41,15 @@ CLIENT_CERT = ROOT_DIR / "client_cert.der"
 
 OPCUA_ENDPOINT = os.getenv("SIM_OPCUA_URL", "opc.tcp://0.0.0.0:4841")
 PREFIX = "|var|CODESYS Control Win V3 x64.Application.PLC_PRG"
+
+
+@dataclass
+class ConveyorPart:
+    id: int
+    is_metal: bool
+    x: float = 0.08
+    on_m1: bool = False
+    on_shuttle: bool = False
 
 
 def ensure_server_certificates() -> None:
@@ -104,6 +115,9 @@ def ensure_server_certificates() -> None:
 class PneumaticShuttleSimulator:
     """Physics and sequence simulator for Dual-Conveyor Pneumatic Shuttle Sorting Line."""
 
+    INFEED_CLEARANCE_X = 0.28
+    MIN_PART_GAP_X = 0.20
+
     def __init__(self) -> None:
         self.system_state: int = 0   # 0=IDLE, 10=AUTO_RUN, 20=MANUAL_MAINT, 99=ESTOP_FAULT
         self.auto_mode: bool = False
@@ -130,17 +144,33 @@ class PneumaticShuttleSimulator:
 
         # Continuous positions (0.0 .. 1.0) for realistic 3D Digital Twin sync
         self.shuttle_pos: float = 0.0   # 0.0 = at Conveyor 2 (home), 1.0 = at Conveyor 1 (A4)
-        self.part_active: bool = False
-        self.part_is_metal: bool = False
-        self.part_on_m1: bool = False
-        self.part_x: float = 0.0        # 0.0 (A9) -> 0.55 (A7) -> 0.85 (A5/Shuttle) -> 1.0 (Box 1 / Box 2)
+        self.parts: list[ConveyorPart] = []
+        self._next_part_id: int = 1
         self.step_seq: int = 0
-        self._idle_wait: int = 0
+        self.last_feed_accepted: bool = False
 
         # Counters (Box 1 = Plastic / sorted_a, Box 2 = Metal / sorted_b)
         self.total_count: int = 0
         self.box1_plastic: int = 0
         self.box2_metal: int = 0
+
+    def can_spawn_at_infeed(self) -> bool:
+        """Return True only when the A9 infeed zone on Conveyor 2 has no part blocking it."""
+        return not any(
+            (not p.on_m1) and (not p.on_shuttle) and (p.x < self.INFEED_CLEARANCE_X)
+            for p in self.parts
+        )
+
+    def try_spawn_part(self, is_metal: bool) -> bool:
+        """Place a new part directly onto Conveyor 2 at Sensor A9 if the infeed zone is clear."""
+        if not self.can_spawn_at_infeed():
+            self.last_feed_accepted = False
+            return False
+        part = ConveyorPart(id=self._next_part_id, is_metal=is_metal, x=0.08)
+        self._next_part_id += 1
+        self.parts.append(part)
+        self.last_feed_accepted = True
+        return True
 
     def step(
         self,
@@ -157,6 +187,8 @@ class PneumaticShuttleSimulator:
         feed_metal: bool = False,
         feed_plastic: bool = False,
     ) -> dict[str, int | float | bool | str]:
+        self.last_feed_accepted = False
+
         if cmd_estop:
             self.estop_active = True
             self.auto_mode = False
@@ -173,6 +205,7 @@ class PneumaticShuttleSimulator:
                 self.estop_active = False
                 self.system_state = 0
                 self.step_seq = 0
+            self._update_sensors()
             return self._snapshot()
 
         if cmd_reset:
@@ -190,6 +223,7 @@ class PneumaticShuttleSimulator:
             self.m2_running = False
             self.v11_extend = False
             self.v12_retract = False
+            self._update_sensors()
             return self._snapshot()
 
         if cmd_maint_on and not self.auto_mode:
@@ -206,6 +240,12 @@ class PneumaticShuttleSimulator:
             self.auto_mode = True
             self.maint_mode = False
             self.man_m1 = self.man_m2 = self.man_v11 = self.man_v12 = False
+
+        # Allow direct placement onto Conveyor 2 at Sensor A9 whenever infeed is clear
+        if feed_metal:
+            self.try_spawn_part(is_metal=True)
+        elif feed_plastic:
+            self.try_spawn_part(is_metal=False)
 
         # Mode 20: Manual Maintenance Mode (Kohta 10)
         if self.maint_mode and not self.auto_mode:
@@ -233,20 +273,23 @@ class PneumaticShuttleSimulator:
             elif self.v12_retract:
                 self.shuttle_pos = max(0.0, self.shuttle_pos - 0.35)
 
-            if self.part_active:
-                if self.part_on_m1 and self.m1_running:
-                    self.part_x = min(1.0, self.part_x + 0.15)
-                elif not self.part_on_m1 and self.m2_running:
-                    self.part_x = min(1.0, self.part_x + 0.15)
-                if 0.80 <= self.part_x <= 0.90:
-                    self.part_on_m1 = self.shuttle_pos >= 0.8
-                if self.part_x >= 1.0:
-                    if self.part_on_m1:
+            remaining: list[ConveyorPart] = []
+            for p in self.parts:
+                if p.on_m1 and self.m1_running:
+                    p.x = min(1.03, p.x + 0.15)
+                elif (not p.on_m1) and self.m2_running:
+                    p.x = min(1.0, p.x + 0.15)
+                if 0.80 <= p.x <= 0.90:
+                    p.on_m1 = self.shuttle_pos >= 0.8
+                if p.x >= 1.0:
+                    if p.on_m1:
                         self.box1_plastic += 1
                     else:
                         self.box2_metal += 1
                     self.total_count += 1
-                    self.part_active = False
+                else:
+                    remaining.append(p)
+            self.parts = remaining
 
             self._update_sensors()
             return self._snapshot()
@@ -263,104 +306,120 @@ class PneumaticShuttleSimulator:
             self._update_sensors()
             return self._snapshot()
 
-        # Mode 10: Automatic Sequence (Kohdat 1–8)
+        # Mode 10: Automatic Sequence (Multi-part Conveyor 2 -> Shuttle -> Conveyor 1)
         self.system_state = 10
 
-        # Step 0: Home state, wait for part at Sensor A9
-        if self.step_seq == 0:
+        shuttle_part = next((p for p in self.parts if p.on_shuttle), None)
+        m1_parts = [p for p in self.parts if p.on_m1 and not p.on_shuttle]
+        m2_parts = sorted(
+            [p for p in self.parts if (not p.on_m1) and (not p.on_shuttle)],
+            key=lambda p: p.x,
+            reverse=True,
+        )
+
+        # 1. Advance parts already transferred onto Conveyor 1 (M1) toward Box 1
+        if m1_parts:
+            self.m1_running = True
+            for p in m1_parts:
+                p.x += 0.06
+        else:
             self.m1_running = False
-            self.m2_running = False
-            self.v11_extend = False
-            if self.shuttle_pos > 0.0:
-                self.v12_retract = True
-                self.shuttle_pos = max(0.0, self.shuttle_pos - 0.35)
-            else:
-                self.v12_retract = False
-                if not self.part_active:
-                    if feed_metal or feed_plastic:
-                        self._spawn_part(is_metal=feed_metal)
-                    else:
-                        self._idle_wait += 1
-                        if self._idle_wait >= 2:
-                            self._idle_wait = 0
-                            self._spawn_part(is_metal=(random.random() < 0.5))
-                if self.part_active:
-                    self.step_seq = 10
 
-        # Step 10: Conveyor 2 (M2) runs forward (right) from A9
-        elif self.step_seq == 10:
-            self.m2_running = True
-            self.part_x += 0.14
-            if self.part_is_metal and self.part_x >= 0.55:
-                # Kohta 4: Metal reaches A7 -> continues to Box 2, then M2 stops
-                self.step_seq = 20
-            elif (not self.part_is_metal) and self.part_x >= 0.85:
-                # Kohta 5: Plastic reaches A5 -> M2 stops at shuttle
-                self.part_x = 0.85
-                self.m2_running = False
-                self.step_seq = 30
-
-        # Step 20: Metal piece moves past A7 into Box 2, then M2 stops
-        elif self.step_seq == 20:
-            self.m2_running = True
-            self.part_x += 0.15
-            if self.part_x >= 1.0:
-                self.m2_running = False
-                self.box2_metal += 1
-                self.total_count += 1
-                self.part_active = False
-                self.step_seq = 0  # Kohta 8: Return to home state
-
-        # Step 30: Kohta 6: Pneumatic shuttle (V11) transfers plastic part to Conveyor 1
-        elif self.step_seq == 30:
-            self.m2_running = False
+        # 2. Shuttle cycle (V11 extend -> transfer to M1 at A4 -> V12 retract home)
+        if shuttle_part is not None:
             self.v11_extend = True
             self.v12_retract = False
             self.shuttle_pos = min(1.0, self.shuttle_pos + 0.35)
+            self.step_seq = 30
             if self.shuttle_pos >= 1.0:
-                # Kohta 7: Sensor A4 detects shuttle on Conveyor 1
-                self.part_on_m1 = True
+                shuttle_part.on_shuttle = False
+                shuttle_part.on_m1 = True
                 self.v11_extend = False
+                self.m1_running = True
                 self.step_seq = 40
-
-        # Step 40: Kohta 7: Conveyor 1 (M1) runs right into Box 1, then stops & shuttle retracts
-        elif self.step_seq == 40:
-            self.m1_running = True
-            self.part_x += 0.05
-            if self.part_x >= 1.03:
-                self.m1_running = False
-                self.box1_plastic += 1
-                self.total_count += 1
-                self.part_active = False
-                self.part_on_m1 = False
-                self.step_seq = 50
-
-        # Step 50: Kohta 8: Retract pneumatic shuttle (V12) back to home state
-        elif self.step_seq == 50:
-            self.m1_running = False
+        elif self.shuttle_pos > 0.0:
             self.v11_extend = False
             self.v12_retract = True
             self.shuttle_pos = max(0.0, self.shuttle_pos - 0.35)
+            self.step_seq = 50
             if self.shuttle_pos <= 0.0:
                 self.v12_retract = False
-                self.step_seq = 0
+        else:
+            self.v11_extend = False
+            self.v12_retract = False
+
+        # 3. Advance parts on Conveyor 2 (M2) with spacing & shuttle-occupied interlock
+        any_m2_moved = False
+        prev_x = 999.0
+        for p in m2_parts:
+            # Wait safely before the shuttle zone if the shuttle is currently away from home
+            if self.shuttle_pos > 0.05 and p.x >= 0.70:
+                prev_x = p.x
+                continue
+
+            max_allowed_x = prev_x - self.MIN_PART_GAP_X
+            if p.x >= max_allowed_x:
+                prev_x = p.x
+                continue
+
+            step_dx = 0.14 if p.x < 0.55 else 0.15
+            next_x = min(p.x + step_dx, max_allowed_x)
+
+            if (not p.is_metal) and next_x >= 0.85:
+                # Plastic part reaches Sensor A5 at shuttle home -> board shuttle
+                p.x = 0.85
+                p.on_shuttle = True
+                any_m2_moved = True
+                self.step_seq = 30
+            else:
+                p.x = next_x
+                any_m2_moved = True
+                if p.is_metal and p.x >= 0.55:
+                    self.step_seq = 20
+                elif self.step_seq == 0:
+                    self.step_seq = 10
+
+            prev_x = p.x
+
+        self.m2_running = any_m2_moved
+
+        # 4. Collect parts that reached Box 1 (M1) or Box 2 (M2)
+        still_active: list[ConveyorPart] = []
+        for p in self.parts:
+            if p.on_m1 and p.x >= 1.03:
+                self.box1_plastic += 1
+                self.total_count += 1
+            elif (not p.on_m1) and (not p.on_shuttle) and p.x >= 1.0:
+                self.box2_metal += 1
+                self.total_count += 1
+            else:
+                still_active.append(p)
+        self.parts = still_active
+
+        if not self.parts and self.shuttle_pos <= 0.0:
+            self.step_seq = 0
 
         self._update_sensors()
         return self._snapshot()
 
-    def _spawn_part(self, is_metal: bool) -> None:
-        self.part_active = True
-        self.part_is_metal = is_metal
-        self.part_on_m1 = False
-        self.part_x = 0.08
-
     def _update_sensors(self) -> None:
-        self.sensor_a9 = self.part_active and (not self.part_on_m1) and (0.04 <= self.part_x <= 0.16)
-        self.sensor_a7 = self.part_active and (not self.part_on_m1) and (0.50 <= self.part_x <= 0.62)
-        self.sensor_a5 = self.part_active and (not self.part_on_m1) and (0.80 <= self.part_x <= 0.90)
+        self.sensor_a9 = any((not p.on_m1) and (not p.on_shuttle) and (0.04 <= p.x <= 0.18) for p in self.parts)
+        self.sensor_a7 = any((not p.on_m1) and (not p.on_shuttle) and (0.50 <= p.x <= 0.62) for p in self.parts)
+        self.sensor_a5 = any((not p.on_m1) and (0.80 <= p.x <= 0.90) for p in self.parts)
         self.sensor_a4 = self.shuttle_pos >= 0.95
 
     def _snapshot(self) -> dict[str, int | float | bool | str]:
+        lead = self.parts[0] if self.parts else None
+        parts_payload = [
+            {
+                "id": p.id,
+                "is_metal": p.is_metal,
+                "x": round(p.x, 3),
+                "on_m1": p.on_m1,
+                "on_shuttle": p.on_shuttle,
+            }
+            for p in self.parts
+        ]
         return {
             "nSystemState": self.system_state,
             "nStep": self.step_seq,
@@ -376,10 +435,11 @@ class PneumaticShuttleSimulator:
             "bSensorA5": self.sensor_a5,
             "bSensorA4": self.sensor_a4,
             "rShuttlePos": round(self.shuttle_pos, 2),
-            "bPartActive": self.part_active,
-            "bPartIsMetal": self.part_is_metal,
-            "bPartOnM1": self.part_on_m1,
-            "rPartX": round(self.part_x, 2),
+            "bPartActive": lead is not None,
+            "bPartIsMetal": lead.is_metal if lead else False,
+            "bPartOnM1": lead.on_m1 if lead else False,
+            "rPartX": round(lead.x, 2) if lead else 0.0,
+            "sPartsJson": json.dumps(parts_payload),
             "nTotalCount": self.total_count,
             "nSortedACount": self.box1_plastic,  # Box 1 (Plastic)
             "nSortedBCount": self.box2_metal,    # Box 2 (Metal)
@@ -432,6 +492,7 @@ async def run_simulator() -> None:
         "bPartIsMetal": await make_var("bPartIsMetal", False, ua.VariantType.Boolean),
         "bPartOnM1": await make_var("bPartOnM1", False, ua.VariantType.Boolean),
         "rPartX": await make_var("rPartX", 0.0, ua.VariantType.Float),
+        "sPartsJson": await make_var("sPartsJson", "[]", ua.VariantType.String),
         "nTotalCount": await make_var("nTotalCount", 0, ua.VariantType.Int32),
         "nSortedACount": await make_var("nSortedACount", 0, ua.VariantType.Int32),
         "nSortedBCount": await make_var("nSortedBCount", 0, ua.VariantType.Int32),
@@ -504,6 +565,7 @@ async def run_simulator() -> None:
             await tags["bPartIsMetal"].write_value(ua.Variant(state["bPartIsMetal"], ua.VariantType.Boolean))
             await tags["bPartOnM1"].write_value(ua.Variant(state["bPartOnM1"], ua.VariantType.Boolean))
             await tags["rPartX"].write_value(ua.Variant(float(state["rPartX"]), ua.VariantType.Float))
+            await tags["sPartsJson"].write_value(ua.Variant(str(state["sPartsJson"]), ua.VariantType.String))
             await tags["nTotalCount"].write_value(ua.Variant(state["nTotalCount"], ua.VariantType.Int32))
             await tags["nSortedACount"].write_value(ua.Variant(state["nSortedACount"], ua.VariantType.Int32))
             await tags["nSortedBCount"].write_value(ua.Variant(state["nSortedBCount"], ua.VariantType.Int32))
