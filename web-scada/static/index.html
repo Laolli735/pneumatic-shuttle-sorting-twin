@@ -101,6 +101,8 @@
       <button class="btn-stop" onclick="sendCmd('STOP')">&#9632; PYSÄYTÄ AUTOMAATTIAJO</button>
       <button class="btn-feed" onclick="sendCmd('FEED_METAL')">+ Syötä Metalli (A9)</button>
       <button class="btn-feed" onclick="sendCmd('FEED_PLASTIC')">+ Syötä Muovi (A9)</button>
+        <button class="btn-feed" style="background:#d97706;" onclick="sendCmd('FEED_OVERSIZED')">+ Syötä Ylikokoinen (A9)</button>
+        <button id="btnAutoFeed" class="btn-feed" style="background:#4f46e5;" onclick="sendCmd('TOGGLE_AUTO_FEED')">Automaattisyöttö: PÄÄLLÄ</button>
       <button class="btn-reset" onclick="sendCmd('RESET')">&#8635; KUITTAUS</button>
     </div>
     <button class="btn-estop" onclick="sendCmd('ESTOP')">&#9888; HÄTÄSEIS (E-STOP)</button>
@@ -118,6 +120,9 @@
       <button id="btn-man-m2" class="btn-maint" disabled onclick="sendCmd('MAN_M2')">Aja Kuljetin 2 (M2)</button>
       <button id="btn-man-v11" class="btn-maint" disabled onclick="sendCmd('MAN_V11')">Kelkka &rarr; M1 (V11)</button>
       <button id="btn-man-v12" class="btn-maint" disabled onclick="sendCmd('MAN_V12')">Kelkka &rarr; M2 (V12)</button>
+        <button class="btn-estop" style="padding:8px 10px;font-size:0.8rem;" onclick="sendCmd('SHUTTLE_FAULT')">Simuloi kelkkavika</button>
+        <button class="btn-maint" style="background:#059669;" disabled onclick="sendCmd('REPAIR_SHUTTLE')">Korjaa painekelkka</button>
+        <button class="btn-maint" style="background:#b45309;" disabled onclick="sendCmd('CLEAR_JAM')">Poista ylikokoinen kappale</button>
     </div>
   </div>
 
@@ -290,6 +295,8 @@
     const plasticMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.1, roughness: 0.4 });
     const metalGeom = new THREE.CylinderGeometry(0.32, 0.32, 0.28, 24);
     const plasticGeom = new THREE.BoxGeometry(0.55, 0.34, 0.55);
+    const oversizeGeom = new THREE.BoxGeometry(0.95, 0.72, 0.95);
+    const oversizeMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.35, roughness: 0.35 });
     const partMesh = new THREE.Mesh(metalGeom, metalMat);
     partMesh.visible = false;
     scene.add(partMesh);
@@ -338,6 +345,16 @@
         autoFeedBtn.className = liveState.bAutoFeed
           ? "bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2 px-3 rounded text-sm"
           : "bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold py-2 px-3 rounded text-sm";
+      }
+      const autoFeedBtn = document.getElementById("btnAutoFeed");
+      if (autoFeedBtn && typeof liveState.bAutoFeed === "boolean") {
+        autoFeedBtn.textContent = liveState.bAutoFeed ? "Automaattisyöttö: PÄÄLLÄ" : "Automaattisyöttö: POIS";
+        autoFeedBtn.style.background = liveState.bAutoFeed ? "#4f46e5" : "#475569";
+      }
+      if (shuttleMesh.material) {
+        shuttleMesh.material.color.setHex(liveState.bShuttleFault ? 0xef4444 : 0xfacc15);
+        shuttleMesh.material.emissive.setHex(liveState.bShuttleFault ? 0x991b1b : 0x000000);
+        shuttleMesh.material.emissiveIntensity = liveState.bShuttleFault ? 0.8 : 0.0;
       }
       shuttleMesh.position.z = smoothShuttleZ;
       if (shuttleMesh.material) {
