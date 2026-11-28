@@ -339,23 +339,6 @@
 
       const targetShuttleZ = 1.6 - (state.rShuttlePos || 0) * 3.2;
       smoothShuttleZ += (targetShuttleZ - smoothShuttleZ) * Math.min(1, dt * 12);
-      const autoFeedBtn = document.getElementById("btnAutoFeed");
-      if (autoFeedBtn && typeof state.bAutoFeed === "boolean") {
-        autoFeedBtn.textContent = state.bAutoFeed ? "Automaattisyöttö: PÄÄLLÄ" : "Automaattisyöttö: POIS";
-        autoFeedBtn.className = state.bAutoFeed
-          ? "bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2 px-3 rounded text-sm"
-          : "bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold py-2 px-3 rounded text-sm";
-      }
-      const autoFeedBtn = document.getElementById("btnAutoFeed");
-      if (autoFeedBtn && typeof state.bAutoFeed === "boolean") {
-        autoFeedBtn.textContent = state.bAutoFeed ? "Automaattisyöttö: PÄÄLLÄ" : "Automaattisyöttö: POIS";
-        autoFeedBtn.style.background = state.bAutoFeed ? "#4f46e5" : "#475569";
-      }
-      if (shuttleMesh.material) {
-        shuttleMesh.material.color.setHex(state.bShuttleFault ? 0xef4444 : 0xfacc15);
-        shuttleMesh.material.emissive.setHex(state.bShuttleFault ? 0x991b1b : 0x000000);
-        shuttleMesh.material.emissiveIntensity = state.bShuttleFault ? 0.8 : 0.0;
-      }
       shuttleMesh.position.z = smoothShuttleZ;
       if (shuttleMesh.material) {
         shuttleMesh.material.color.setHex(state.bShuttleFault ? 0xef4444 : 0xfacc15);
@@ -475,6 +458,11 @@
           seqToast.style.color = "#94a3b8";
         }
 
+        const autoFeedBtn = document.getElementById("btnAutoFeed");
+        if (autoFeedBtn && typeof state.bAutoFeed === "boolean") {
+          autoFeedBtn.textContent = state.bAutoFeed ? "Automaattisyöttö: PÄÄLLÄ" : "Automaattisyöttö: POIS";
+          autoFeedBtn.style.background = state.bAutoFeed ? "#4f46e5" : "#475569";
+        }
         document.getElementById("kpi-total").textContent = data.total_count ?? 0;
         document.getElementById("kpi-a").textContent = data.sorted_a ?? 0;
         document.getElementById("kpi-b").textContent = data.sorted_b ?? 0;
