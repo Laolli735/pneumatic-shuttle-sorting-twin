@@ -31,13 +31,14 @@ def test_send_valid_start_command():
         assert res.json()["tag"] == "bCmdStart"
         mock_write.assert_awaited_once_with("bCmdStart", True)
 
-def test_repair_shuttle_requires_maintenance_role(monkeypatch):
-    async def fake_write(tag_name: str, value: bool = True):
-        return None
-    import sys; target_mod = next(m for m in sys.modules.values() if hasattr(m, "write_plc_command")); monkeypatch.setattr(target_mod, "write_plc_command", fake_write)
-    res_op = client.post("/api/command", json={"command": "REPAIR_SHUTTLE", "role": "operator"})
-    assert res_op.status_code == 403
 
-    res_maint = client.post("/api/command", json={"command": "REPAIR_SHUTTLE", "role": "maintenance"})
-    assert res_maint.status_code == 200
-    assert res_maint.json()["tag"] == "bCmdRepairShuttle"
+def test_repair_shuttle_requires_maintenance_role():
+    with patch.object(scada_app, "write_plc_command", new_callable=AsyncMock) as mock_write:
+        res_op = client.post("/api/command", json={"command": "REPAIR_SHUTTLE", "role": "operator"})
+        assert res_op.status_code == 403
+        mock_write.assert_not_awaited()
+
+        res_maint = client.post("/api/command", json={"command": "REPAIR_SHUTTLE", "role": "maintenance"})
+        assert res_maint.status_code == 200
+        assert res_maint.json()["tag"] == "bCmdRepairShuttle"
+        mock_write.assert_awaited_once_with("bCmdRepairShuttle", True)
