@@ -333,6 +333,11 @@
       const targetShuttleZ = 1.6 - (liveState.rShuttlePos || 0) * 3.2;
       smoothShuttleZ += (targetShuttleZ - smoothShuttleZ) * Math.min(1, dt * 12);
       shuttleMesh.position.z = smoothShuttleZ;
+      if (shuttleMesh.material) {
+        shuttleMesh.material.color.setHex(liveState.bShuttleFault ? 0xef4444 : 0xfacc15);
+        shuttleMesh.material.emissive.setHex(liveState.bShuttleFault ? 0x991b1b : 0x000000);
+        shuttleMesh.material.emissiveIntensity = liveState.bShuttleFault ? 0.8 : 0.0;
+      }
 
       partMesh.visible = false;
       const activeParts = getActivePartsList();
@@ -352,14 +357,14 @@
             p.is_metal ? metalMat : plasticMat
           );
           mesh.castShadow = true;
-          mesh.position.set(targetX, 0.92, targetZ);
+          mesh.position.set(targetX, p.oversized ? 1.06 : 0.92, targetZ);
           scene.add(mesh);
           entry = { mesh, x: targetX, z: targetZ };
           partMeshes.set(p.id, entry);
         } else {
           entry.x += (targetX - entry.x) * Math.min(1, dt * 12);
           entry.z += (targetZ - entry.z) * Math.min(1, dt * 12);
-          entry.mesh.position.set(entry.x, 0.92, entry.z);
+          entry.mesh.position.set(entry.x, p.oversized ? 1.06 : 0.92, entry.z);
         }
       }
 

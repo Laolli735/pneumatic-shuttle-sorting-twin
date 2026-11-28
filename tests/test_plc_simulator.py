@@ -113,3 +113,44 @@ def test_multi_part_feed_with_collision_prevention():
     assert state["nSortedBCount"] == 1
     assert state["nSortedACount"] == 1
     assert state["nTotalCount"] == 2
+
+def test_shuttle_fault_and_maintenance_repair():
+    """Verify shuttle fault halts line and requires explicit shuttle repair before resuming."""
+    sim = PneumaticShuttleSimulator()
+    sim.step(cmd_auto_on=True)
+    state = sim.step(cmd_shuttle_fault=True)
+    assert state["nSystemState"] == 99
+    assert state["bShuttleFault"] is True
+
+    # Plain reset cannot clear a mechanical shuttle fault
+    state = sim.step(cmd_reset=True)
+    assert state["nSystemState"] == 99
+    assert state["bShuttleFault"] is True
+
+    # Maintenance repair clears shuttle fault and resets shuttle position
+    state = sim.step(cmd_repair_shuttle=True)
+    assert state["bShuttleFault"] is False
+    assert state["rShuttlePos"] == 0.0
+    state = sim.step(cmd_reset=True)
+    assert state["nSystemState"] == 0
+
+
+def test_oversized_part_jams_at_shuttle_and_can_be_cleared():
+    """Verify oversized part stops the line at the shuttle entrance until removed."""
+    sim = PneumaticShuttleSimulator()
+    state = sim.step(cmd_auto_on=True, feed_oversized=True)
+    for _ in range(10):
+        state = sim.step()
+        if state["bOversizeJam"]:
+            break
+
+    assert state["bOversizeJam"] is True
+    assert state["nSystemState"] == 99
+    assert state["bConveyor2_M2"] is False
+
+    # Clearing the oversized jam removes the blocking part and restores normal standby
+    state = sim.step(cmd_clear_jam=True)
+    assert state["bOversizeJam"] is False
+    assert state["bPartActive"] is False
+    state = sim.step(cmd_reset=True)
+    assert state["nSystemState"] == 0

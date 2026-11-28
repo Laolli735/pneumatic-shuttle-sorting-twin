@@ -30,3 +30,11 @@ def test_send_valid_start_command():
         assert res.status_code == 200
         assert res.json()["tag"] == "bCmdStart"
         mock_write.assert_awaited_once_with("bCmdStart", True)
+
+def test_repair_shuttle_requires_maintenance_role():
+    res_op = client.post("/api/command", json={"command": "REPAIR_SHUTTLE", "role": "operator"})
+    assert res_op.status_code == 403
+
+    res_maint = client.post("/api/command", json={"command": "REPAIR_SHUTTLE", "role": "maintenance"})
+    assert res_maint.status_code == 200
+    assert res_maint.json()["tag"] == "bCmdRepairShuttle"
