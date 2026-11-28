@@ -116,7 +116,7 @@ def test_multi_part_feed_with_collision_prevention():
 
 def test_shuttle_fault_and_maintenance_repair():
     """Verify shuttle fault halts line and requires explicit shuttle repair before resuming."""
-    sim = PneumaticShuttleSimulator(); sim.auto_feed = False
+    sim = PneumaticShuttleSimulator()
     sim.step(cmd_auto_on=True)
     state = sim.step(cmd_shuttle_fault=True)
     assert state["nSystemState"] == 99
@@ -137,7 +137,7 @@ def test_shuttle_fault_and_maintenance_repair():
 
 def test_oversized_part_jams_at_shuttle_and_can_be_cleared():
     """Verify oversized part stops the line at the shuttle entrance until removed."""
-    sim = PneumaticShuttleSimulator(); sim.auto_feed = False
+    sim = PneumaticShuttleSimulator()
     state = sim.step(cmd_auto_on=True, feed_oversized=True)
     for _ in range(10):
         state = sim.step()
@@ -154,15 +154,3 @@ def test_oversized_part_jams_at_shuttle_and_can_be_cleared():
     assert state["bPartActive"] is False
     state = sim.step(cmd_reset=True)
     assert state["nSystemState"] == 0
-
-def test_continuous_auto_feed_spawns_parts_automatically():
-    """Verify AUTO_RUN spawns alternating metal and plastic parts automatically when auto_feed is enabled."""
-    sim = PneumaticShuttleSimulator()
-    state = sim.step(cmd_auto_on=True)
-    assert state["bAutoFeed"] is True
-    assert state["bPartActive"] is True
-
-    for _ in range(18):
-        state = sim.step()
-
-    assert state["nTotalCount"] >= 1

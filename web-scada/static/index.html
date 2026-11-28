@@ -342,9 +342,9 @@
       smoothShuttleZ += (targetShuttleZ - smoothShuttleZ) * Math.min(1, dt * 12);
       shuttleMesh.position.z = smoothShuttleZ;
       if (shuttleMesh.material) {
-        shuttleMesh.material.color.setHex(latestState.bShuttleFault ? 0xef4444 : 0xfacc15);
-        shuttleMesh.material.emissive.setHex(latestState.bShuttleFault ? 0x991b1b : 0x000000);
-        shuttleMesh.material.emissiveIntensity = latestState.bShuttleFault ? 0.8 : 0.0;
+        shuttleMesh.material.color.setHex(liveState.bShuttleFault ? 0xef4444 : 0xfacc15);
+        shuttleMesh.material.emissive.setHex(liveState.bShuttleFault ? 0x991b1b : 0x000000);
+        shuttleMesh.material.emissiveIntensity = liveState.bShuttleFault ? 0.8 : 0.0;
       }
 
       partMesh.visible = false;

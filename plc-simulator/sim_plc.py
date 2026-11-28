@@ -224,6 +224,28 @@ class PneumaticShuttleSimulator:
             self.maint_mode = False
             self.man_m1 = self.man_m2 = self.man_v11 = self.man_v12 = False
 
+        # Maintenance repair & jam-clearing actions
+        if cmd_repair_shuttle:
+            self.shuttle_fault = False
+            self.shuttle_pos = 0.0
+            self.v11_extend = False
+            self.v12_retract = False
+            for p in self.parts:
+                if p.on_shuttle:
+                    p.on_shuttle = False
+                    p.x = 0.85
+
+        if cmd_clear_jam:
+            self.parts = [p for p in self.parts if not p.oversized]
+            self.oversize_jam = False
+
+        if cmd_shuttle_fault:
+            self.shuttle_fault = True
+            self.estop_active = True
+            self.auto_mode = False
+            self.maint_mode = False
+            self.man_m1 = self.man_m2 = self.man_v11 = self.man_v12 = False
+
         if cmd_estop:
             self.estop_active = True
             self.auto_mode = False
@@ -287,15 +309,6 @@ class PneumaticShuttleSimulator:
             self.auto_mode = True
             self.maint_mode = False
             self.man_m1 = self.man_m2 = self.man_v11 = self.man_v12 = False
-
-        # Automatic continuous feeding during AUTO_RUN when auto_feed is enabled
-        if self.auto_mode and self.auto_feed and not (feed_metal or feed_plastic or feed_oversized):
-            if self._auto_feed_cooldown > 0:
-                self._auto_feed_cooldown -= 1
-            elif self.can_spawn_at_infeed() and len(self.parts) < 3:
-                if self.try_spawn_part(is_metal=self._next_auto_metal, oversized=False):
-                    self._next_auto_metal = not self._next_auto_metal
-                    self._auto_feed_cooldown = 4
 
         # Direct placement onto Conveyor 2 at Sensor A9 whenever infeed is clear
         if feed_oversized:
@@ -577,7 +590,6 @@ async def run_simulator() -> None:
         "bCmdShuttleFault": await make_var("bCmdShuttleFault", False, ua.VariantType.Boolean),
         "bCmdRepairShuttle": await make_var("bCmdRepairShuttle", False, ua.VariantType.Boolean),
         "bCmdClearJam": await make_var("bCmdClearJam", False, ua.VariantType.Boolean),
-        "bCmdToggleAutoFeed": await make_var("bCmdToggleAutoFeed", False, ua.VariantType.Boolean),
     }
 
     writable_cmds = (
@@ -585,7 +597,7 @@ async def run_simulator() -> None:
         "bCmdMaintOn", "bCmdMaintOff",
         "bCmdManM1", "bCmdManM2", "bCmdManV11", "bCmdManV12",
         "bCmdFeedMetal", "bCmdFeedPlastic", "bCmdFeedOversized",
-        "bCmdShuttleFault", "bCmdRepairShuttle", "bCmdClearJam", "bCmdToggleAutoFeed",
+        "bCmdShuttleFault", "bCmdRepairShuttle", "bCmdClearJam",
     )
     for key in writable_cmds:
         await tags[key].set_writable()
@@ -619,7 +631,6 @@ async def run_simulator() -> None:
                 cmd_shuttle_fault=pulses["bCmdShuttleFault"],
                 cmd_repair_shuttle=pulses["bCmdRepairShuttle"],
                 cmd_clear_jam=pulses["bCmdClearJam"],
-                cmd_toggle_auto_feed=pulses["bCmdToggleAutoFeed"],
             )
 
             await tags["nSystemState"].write_value(ua.Variant(state["nSystemState"], ua.VariantType.Int16))
