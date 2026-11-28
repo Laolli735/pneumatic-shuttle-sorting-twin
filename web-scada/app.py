@@ -1,4 +1,4 @@
-﻿"""
+"""
 Web-SCADA & 3D Digital Twin Backend (FastAPI + OPC UA Client).
 
 Serves the browser-based operator HMI and 3D digital twin visualization,
@@ -197,13 +197,13 @@ async def send_command(req: CommandRequest):
         "ESTOP": "bSimFault",
         "FEED_METAL": "bCmdFeedMetal",
         "FEED_PLASTIC": "bCmdFeedPlastic",
-    "FEED_OVERSIZED": ("bCmdFeedOversized", ("operator", "maintenance")),
-    "SHUTTLE_FAULT": ("bCmdShuttleFault", ("operator", "maintenance")),
-    "REPAIR_SHUTTLE": ("bCmdRepairShuttle", ("maintenance",)),
-    "CLEAR_JAM": ("bCmdClearJam", ("maintenance",)),
-    "TOGGLE_AUTO_FEED": ("bCmdToggleAutoFeed", ("operator", "maintenance")),
+        "FEED_OVERSIZED": "bCmdFeedOversized",
+        "SHUTTLE_FAULT": "bCmdShuttleFault",
+        "TOGGLE_AUTO_FEED": "bCmdToggleAutoFeed",
     }
     maint_map = {
+        "REPAIR_SHUTTLE": "bCmdRepairShuttle",
+        "CLEAR_JAM": "bCmdClearJam",
         "MAINT_ON": "bCmdMaintOn",
         "MAINT_OFF": "bCmdMaintOff",
         "MAN_M1": "bCmdManM1",
