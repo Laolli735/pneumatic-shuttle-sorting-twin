@@ -311,7 +311,7 @@
           is_metal: !!liveState.bPartIsMetal,
           x: liveState.rPartX || 0,
           on_m1: !!liveState.bPartOnM1,
-          on_shuttle: (!liveState.bPartOnM1 && liveState.rPartX >= 0.80 && liveState.rPartX <= 0.90)
+          on_shuttle: (!liveState.bPartOnM1 && !liveState.bPartIsMetal && liveState.rPartX >= 0.80 && liveState.rPartX <= 0.90)
         }];
       }
       return [];
@@ -342,7 +342,7 @@
         seenIds.add(p.id);
         let entry = partMeshes.get(p.id);
         const targetX = -4.5 + (p.x || 0) * 9.0;
-        const targetZ = (p.on_shuttle || (!p.on_m1 && p.x >= 0.80 && p.x <= 0.90))
+        const targetZ = p.on_shuttle
           ? smoothShuttleZ
           : (p.on_m1 ? -1.6 : 1.6);
 
