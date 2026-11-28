@@ -77,7 +77,7 @@ async def read_live_io() -> dict:
     client.application_uri = "urn:python:edgegateway"
     await client.set_security_string(f"Basic256Sha256,SignAndEncrypt,{CERT_PATH},{KEY_PATH}")
     tag_names = [
-        "nSystemState", "nStep", "bAutoMode", "bMaintMode", "bEStop",
+        "nSystemState", "nStep", "bAutoMode", "bMaintMode", "bEStop", "bShuttleFault", "bOversizeJam",
         "bConveyor1_M1", "bConveyor2_M2", "bValveV11", "bValveV12",
         "bSensorA9", "bSensorA7", "bSensorA5", "bSensorA4",
         "rShuttlePos", "bPartActive", "bPartIsMetal", "bPartOnM1", "rPartX", "sPartsJson",
