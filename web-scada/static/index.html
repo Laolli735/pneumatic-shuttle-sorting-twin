@@ -306,24 +306,25 @@
     const clock = new THREE.Clock();
 
     function getActivePartsList() {
-      if (state.sPartsJson) {
+      if (latestState.sPartsJson) {
         try {
-          const parsed = JSON.parse(state.sPartsJson);
+          const parsed = JSON.parse(latestState.sPartsJson);
           if (Array.isArray(parsed)) return parsed;
         } catch (e) {}
       }
-      if (state.bPartActive) {
+      if (latestState.bPartActive) {
         return [{
           id: 1,
-          is_metal: !!state.bPartIsMetal,
-          x: state.rPartX || 0,
-          on_m1: !!state.bPartOnM1,
-          on_shuttle: (!state.bPartOnM1 && !state.bPartIsMetal && state.rPartX >= 0.80 && state.rPartX <= 0.90)
+          is_metal: !!latestState.bPartIsMetal,
+          x: latestState.rPartX || 0,
+          on_m1: !!latestState.bPartOnM1,
+          on_shuttle: (!latestState.bPartOnM1 && !latestState.bPartIsMetal && latestState.rPartX >= 0.80 && latestState.rPartX <= 0.90)
         }];
       }
       return [];
     }
 
+    let latestState = {};
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
@@ -332,18 +333,18 @@
         mat.emissive.setHex(on ? 0x16a34a : 0x000000);
         mat.emissiveIntensity = on ? 1.4 : 0.0;
       };
-      setLed(ledA9, state.bSensorA9);
-      setLed(ledA7, state.bSensorA7);
-      setLed(ledA5, state.bSensorA5);
-      setLed(ledA4, state.bSensorA4);
+      setLed(ledA9, latestState.bSensorA9);
+      setLed(ledA7, latestState.bSensorA7);
+      setLed(ledA5, latestState.bSensorA5);
+      setLed(ledA4, latestState.bSensorA4);
 
-      const targetShuttleZ = 1.6 - (state.rShuttlePos || 0) * 3.2;
+      const targetShuttleZ = 1.6 - (latestState.rShuttlePos || 0) * 3.2;
       smoothShuttleZ += (targetShuttleZ - smoothShuttleZ) * Math.min(1, dt * 12);
       shuttleMesh.position.z = smoothShuttleZ;
       if (shuttleMesh.material) {
-        shuttleMesh.material.color.setHex(state.bShuttleFault ? 0xef4444 : 0xfacc15);
-        shuttleMesh.material.emissive.setHex(state.bShuttleFault ? 0x991b1b : 0x000000);
-        shuttleMesh.material.emissiveIntensity = state.bShuttleFault ? 0.8 : 0.0;
+        shuttleMesh.material.color.setHex(latestState.bShuttleFault ? 0xef4444 : 0xfacc15);
+        shuttleMesh.material.emissive.setHex(latestState.bShuttleFault ? 0x991b1b : 0x000000);
+        shuttleMesh.material.emissiveIntensity = latestState.bShuttleFault ? 0.8 : 0.0;
       }
 
       partMesh.visible = false;
@@ -427,14 +428,14 @@
         badge.textContent = `${data.state_label} (${data.state})`;
         badge.className = "badge" + (data.state === 10 ? " run" : data.state === 20 ? " maint" : data.state === 99 ? " fault" : "");
 
-        setPill("io-m1", state.bConveyor1_M1);
-        setPill("io-m2", state.bConveyor2_M2);
-        setPill("io-v11", state.bValveV11);
-        setPill("io-v12", state.bValveV12);
-        setPill("io-a9", state.bSensorA9);
-        setPill("io-a7", state.bSensorA7);
-        setPill("io-a5", state.bSensorA5);
-        setPill("io-a4", state.bSensorA4);
+        setPill("io-m1", latestState.bConveyor1_M1);
+        setPill("io-m2", latestState.bConveyor2_M2);
+        setPill("io-v11", latestState.bValveV11);
+        setPill("io-v12", latestState.bValveV12);
+        setPill("io-a9", latestState.bSensorA9);
+        setPill("io-a7", latestState.bSensorA7);
+        setPill("io-a5", latestState.bSensorA5);
+        setPill("io-a4", latestState.bSensorA4);
 
         const stepTexts = {
           0: "Vaihe 0: Alkutila — odotetaan kappaletta anturille A9",
@@ -451,7 +452,7 @@
           seqToast.textContent = "HUOLTOTILA: Käsiajo aktiivinen (M1, M2, kelkka V11/V12)";
           seqToast.style.color = "#fbbf24";
         } else if (data.state === 10) {
-          seqToast.textContent = stepTexts[state.nStep] || "Automaattiajo käynnissä";
+          seqToast.textContent = stepTexts[latestState.nStep] || "Automaattiajo käynnissä";
           seqToast.style.color = "#4ade80";
         } else {
           seqToast.textContent = "Valmiustila: Käynnistä automaattiajo pää-/yleisnäytöstä";
