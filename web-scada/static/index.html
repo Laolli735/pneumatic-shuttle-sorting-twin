@@ -332,6 +332,13 @@
 
       const targetShuttleZ = 1.6 - (liveState.rShuttlePos || 0) * 3.2;
       smoothShuttleZ += (targetShuttleZ - smoothShuttleZ) * Math.min(1, dt * 12);
+      const autoFeedBtn = document.getElementById("btnAutoFeed");
+      if (autoFeedBtn && typeof liveState.bAutoFeed === "boolean") {
+        autoFeedBtn.textContent = liveState.bAutoFeed ? "Automaattisyöttö: PÄÄLLÄ" : "Automaattisyöttö: POIS";
+        autoFeedBtn.className = liveState.bAutoFeed
+          ? "bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2 px-3 rounded text-sm"
+          : "bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold py-2 px-3 rounded text-sm";
+      }
       shuttleMesh.position.z = smoothShuttleZ;
       if (shuttleMesh.material) {
         shuttleMesh.material.color.setHex(liveState.bShuttleFault ? 0xef4444 : 0xfacc15);
