@@ -361,8 +361,8 @@
 
         if (!entry) {
           const mesh = new THREE.Mesh(
-            p.is_metal ? metalGeom : plasticGeom,
-            p.is_metal ? metalMat : plasticMat
+            p.oversized ? oversizeGeom : (p.is_metal ? metalGeom : plasticGeom),
+            p.oversized ? oversizeMat : (p.is_metal ? metalMat : plasticMat)
           );
           mesh.castShadow = true;
           mesh.position.set(targetX, p.oversized ? 1.06 : 0.92, targetZ);
@@ -422,7 +422,7 @@
       try {
         const res = await fetch("/api/status");
         const data = await res.json();
-        if (data.io && Object.keys(data.io).length > 0) liveState = data.io;
+        if (data.io && Object.keys(data.io).length > 0) { liveState = data.io; latestState = data.io; }
 
         const badge = document.getElementById("state-badge");
         badge.textContent = `${data.state_label} (${data.state})`;
