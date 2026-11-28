@@ -26,6 +26,7 @@ Teollisuusautomaation lajittelulinjan kokonaisvaltainen simulointi- ja valvontaj
 ![Grafana OEE Dashboard](docs/paineilmakelkka-lajittelulinja-graafi.png)
 
 ## Käynnistys (Docker Compose)
+https://github.com/Laolli735/pneumatic-shuttle-sorting-twin/raw/main/docs/vid2.mp4
 
 ```bash
 docker compose up -d --build
