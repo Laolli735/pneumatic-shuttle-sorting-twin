@@ -171,8 +171,6 @@ class PneumaticShuttleSimulator:
         """Place a new part directly onto Conveyor 2 at Sensor A9 if the infeed zone is clear."""
         if not self.can_spawn_at_infeed():
             self.last_feed_accepted = False
-        if cmd_toggle_auto_feed:
-            self.auto_feed = not self.auto_feed
             return False
         part = ConveyorPart(id=self._next_part_id, is_metal=is_metal, x=0.08, oversized=oversized)
         self._next_part_id += 1
