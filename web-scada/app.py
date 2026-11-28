@@ -80,7 +80,7 @@ async def read_live_io() -> dict:
         "nSystemState", "nStep", "bAutoMode", "bMaintMode", "bEStop",
         "bConveyor1_M1", "bConveyor2_M2", "bValveV11", "bValveV12",
         "bSensorA9", "bSensorA7", "bSensorA5", "bSensorA4",
-        "rShuttlePos", "bPartActive", "bPartIsMetal", "bPartOnM1", "rPartX",
+        "rShuttlePos", "bPartActive", "bPartIsMetal", "bPartOnM1", "rPartX", "sPartsJson",
         "nTotalCount", "nSortedACount", "nSortedBCount",
     ]
     async with client:
