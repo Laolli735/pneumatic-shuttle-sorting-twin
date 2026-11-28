@@ -196,6 +196,7 @@ class PneumaticShuttleSimulator:
         cmd_shuttle_fault: bool = False,
         cmd_repair_shuttle: bool = False,
         cmd_clear_jam: bool = False,
+        cmd_toggle_auto_feed: bool = False,
     ) -> dict[str, int | float | bool | str]:
         self.last_feed_accepted = False
         if cmd_toggle_auto_feed:

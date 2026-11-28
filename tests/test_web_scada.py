@@ -31,7 +31,10 @@ def test_send_valid_start_command():
         assert res.json()["tag"] == "bCmdStart"
         mock_write.assert_awaited_once_with("bCmdStart", True)
 
-def test_repair_shuttle_requires_maintenance_role():
+def test_repair_shuttle_requires_maintenance_role(monkeypatch):
+    async def fake_write(tag_name: str, value: bool = True):
+        return None
+    monkeypatch.setattr(app_module, "write_plc_command", fake_write)
     res_op = client.post("/api/command", json={"command": "REPAIR_SHUTTLE", "role": "operator"})
     assert res_op.status_code == 403
 
