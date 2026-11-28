@@ -121,8 +121,8 @@
       <button id="btn-man-v11" class="btn-maint" disabled onclick="sendCmd('MAN_V11')">Kelkka &rarr; M1 (V11)</button>
       <button id="btn-man-v12" class="btn-maint" disabled onclick="sendCmd('MAN_V12')">Kelkka &rarr; M2 (V12)</button>
         <button class="btn-estop" style="padding:8px 10px;font-size:0.8rem;" onclick="sendCmd('SHUTTLE_FAULT')">Simuloi kelkkavika</button>
-        <button class="btn-maint" style="background:#059669;" disabled onclick="sendCmd('REPAIR_SHUTTLE')">Korjaa painekelkka</button>
-        <button class="btn-maint" style="background:#b45309;" disabled onclick="sendCmd('CLEAR_JAM')">Poista ylikokoinen kappale</button>
+        <button id="btn-repair-shuttle" class="btn-maint" style="background:#059669;color:#fff;" disabled onclick="sendCmd('REPAIR_SHUTTLE')">Korjaa painekelkka</button>
+        <button id="btn-clear-jam" class="btn-maint" style="background:#b45309;color:#fff;" disabled onclick="sendCmd('CLEAR_JAM')">Poista ylikokoinen kappale</button>
     </div>
   </div>
 
@@ -176,7 +176,7 @@
       document.getElementById("maint-desc").textContent = isMaint
         ? "Huolto-oikeudet aktiiviset: kytke Huoltotila PÄÄLLE ja ohjaa M1-, M2- tai kelkkaventtiileitä V11/V12."
         : "Valitse yläkulmasta käyttäjäryhmäksi \"Huolto\" aktivoidaksesi kelkan ja kuljettimien käsiajon.";
-      ["btn-maint-on", "btn-maint-off", "btn-man-m1", "btn-man-m2", "btn-man-v11", "btn-man-v12"].forEach(id => {
+      ["btn-maint-on", "btn-maint-off", "btn-man-m1", "btn-man-m2", "btn-man-v11", "btn-man-v12", "btn-repair-shuttle", "btn-clear-jam"].forEach(id => {
         document.getElementById(id).disabled = !isMaint;
       });
     }
