@@ -1,3 +1,10 @@
+"""
+Web-SCADA & 3D Digital Twin Backend (FastAPI + OPC UA Client).
+
+Serves the browser-based operator HMI and 3D digital twin visualization,
+streams live PLC state snapshots over HTTP/WebSocket, and enforces command
+validation before writing control flags back to the OPC UA server.
+"""
 import os
 from datetime import UTC, datetime
 from pathlib import Path
