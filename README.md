@@ -64,3 +64,11 @@ Web-SCADA-käyttöliittymää ja PLC-simulaattoria (`plc-simulator/sim_plc.py`) 
 3. **Painekelkan vikasimulointi ja korjaus (`SHUTTLE_FAULT` / `REPAIR_SHUTTLE`):**
    * **Simuloi kelkkavika** -painike asettaa painekelkan vikatilaan (`bShuttleFault = True`), pysäyttää linjan tilaan `99` ja muuttaa kelkan punaiseksi 3D-mallissa.
    * **Korjaa painekelkka** -painike on aktiivinen vain **Huolto**-roolissa ja kuittaa mekaanisen kelkkavian ennen linjan uudelleenkäynnistystä.
+
+### Uudistettu Web-SCADA HMI -käyttöliittymä (FAT-demo)
+
+#### Päänäkymä ja 3D-linjasimulointi (Operaattori)
+![Web-SCADA HMI v2 – Päänäkymä ja 3D-visualisointi](docs/hmiv2.png)
+
+#### Huoltonäkymä ja vianhallinta (Huolto-käyttäjäryhmä)
+![Web-SCADA HMI – Huolto-käyttäjäryhmä ja viankorjaus](docs/hmi-huolto.png)
