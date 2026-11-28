@@ -1,3 +1,18 @@
+"""
+Virtual PLC & Physics Simulator for the Dual-Conveyor Pneumatic Shuttle Sorting Line.
+
+Siemens S7-1215C I/O Mapping (Proffa Conveyor):
+- Inputs:  A4=I0.3 (Shuttle at M1), A5=I0.4 (Plastic stop), A7=I0.6 (Metal->Box2),
+           A9=I1.0 (Infeed M2), E-Stop=I1.1
+- Outputs: M1_CW=Q0.0, M1_CCW=Q0.1, M2_CCW=Q0.2, M2_CW=Q0.3,
+           Shuttle_V11 (M2->M1)=Q0.4, Shuttle_V12 (M1->M2)=Q0.5
+
+State Machine (`nSystemState`):
+- 0  = IDLE (Waiting for auto start or manual maintenance mode)
+- 10 = AUTO_RUN (Sorting plastic to Box 1 via shuttle, metal to Box 2)
+- 20 = MANUAL_MAINT (Maintenance jogging mode for M1, M2, V11, V12)
+- 99 = ESTOP_FAULT (Emergency stop or illegal auto-to-manual mode conflict)
+"""
 import asyncio
 import datetime
 import ipaddress
